@@ -24,11 +24,14 @@ interface Props {
 const genId = () =>
   Date.now().toString() + Math.random().toString(36).substr(2, 6);
 
-const TYPES: StopType[] = ["pickup", "delivery", "stop"];
+const TYPES: StopType[] = ["daily", "weekday", "weekend", "wa", "alt1", "alt2"];
 const TYPE_LABELS: Record<StopType, string> = {
-  pickup: "Pickup",
-  delivery: "Daily",
-  stop: "Transit",
+  daily: "Daily",
+  weekday: "Weekday",
+  weekend: "Weekend",
+  wa: "WA",
+  alt1: "Alt 1",
+  alt2: "Alt 2",
 };
 
 export default function AddStopModal({ visible, onClose, routeId, currentStopCount }: Props) {

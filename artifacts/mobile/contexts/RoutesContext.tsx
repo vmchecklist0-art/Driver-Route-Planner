@@ -7,7 +7,7 @@ import React, {
   useState,
 } from "react";
 
-export type StopType = "pickup" | "delivery" | "stop";
+export type StopType = "daily" | "weekday" | "weekend" | "wa" | "alt1" | "alt2";
 export type StopStatus = "pending" | "visited" | "skipped";
 export type RouteStatus = "pending" | "in-progress" | "completed";
 
@@ -45,7 +45,7 @@ interface RoutesContextType {
 
 const RoutesContext = createContext<RoutesContextType | undefined>(undefined);
 
-const STORAGE_KEY = "driver_routes_v2";
+const STORAGE_KEY = "driver_routes_v3";
 
 const SAMPLE_ROUTES: Route[] = [
   {
@@ -62,7 +62,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "Avisenna Woman",
         address: "12 Industrial Ave",
         city: "Springfield",
-        type: "delivery",
+        type: "daily",
         contactName: "Tom Richards",
         phone: "555-0101",
         notes: "Load dock B, 8:00 AM slot",
@@ -75,7 +75,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "Maple Grocery Store",
         address: "340 Maple Street",
         city: "Springfield",
-        type: "delivery",
+        type: "weekday",
         contactName: "Sarah Lee",
         phone: "555-0202",
         notes: "Back entrance, ring bell",
@@ -88,7 +88,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "Green Valley Pharmacy",
         address: "87 Valley Road",
         city: "Riverside",
-        type: "delivery",
+        type: "weekend",
         contactName: "Mark Chen",
         phone: "555-0303",
         notes: "Refrigerated items — priority",
@@ -101,7 +101,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "Riverside School",
         address: "201 School Lane",
         city: "Riverside",
-        type: "pickup",
+        type: "wa",
         contactName: "Principal Davies",
         phone: "555-0404",
         notes: "Before 11:00 AM",
@@ -114,7 +114,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "East Side Depot",
         address: "90 Depot Blvd",
         city: "Eastville",
-        type: "stop",
+        type: "alt1",
         contactName: "Frank Miller",
         phone: "555-0505",
         notes: "Fuel stop + break",
@@ -136,7 +136,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "South Warehouse",
         address: "5 Harbor Way",
         city: "Southport",
-        type: "pickup",
+        type: "daily",
         contactName: "Luis Gomez",
         phone: "555-0601",
         notes: "Bay 3",
@@ -149,7 +149,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "Harbor Hotel",
         address: "22 Oceanview Drive",
         city: "Southport",
-        type: "delivery",
+        type: "weekday",
         contactName: "Reception Desk",
         phone: "555-0700",
         notes: "Perishables — check in at front desk",
@@ -162,7 +162,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "Marina Fish Market",
         address: "67 Pier Street",
         city: "Southport",
-        type: "delivery",
+        type: "alt2",
         contactName: "Danny Walsh",
         phone: "555-0802",
         notes: "Morning supply replenishment",
@@ -188,7 +188,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "West Hub Facility",
         address: "100 Commerce Blvd",
         city: "Westburg",
-        type: "pickup",
+        type: "weekend",
         contactName: "Anna Price",
         phone: "555-0901",
         notes: "Full truck load",
@@ -201,7 +201,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "TechCorp HQ",
         address: "450 Innovation Drive",
         city: "Westburg",
-        type: "delivery",
+        type: "wa",
         contactName: "IT Dept",
         phone: "555-1001",
         notes: "Fragile hardware — sign required",
@@ -214,7 +214,7 @@ const SAMPLE_ROUTES: Route[] = [
         locationName: "Sunset Retail Park",
         address: "780 Sunset Blvd",
         city: "Westburg",
-        type: "delivery",
+        type: "alt1",
         contactName: "Store Manager",
         phone: "555-1101",
         notes: "Use loading bay 2",

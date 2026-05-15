@@ -20,15 +20,12 @@ import StatusBadge from "@/components/StatusBadge";
 import AddStopModal from "@/components/AddStopModal";
 
 const DELIVERY_LABEL: Record<string, string> = {
-  pickup: "Pickup",
-  delivery: "Daily",
-  stop: "Transit",
-};
-
-const DELIVERY_COLOR: Record<string, string> = {
-  pickup: "#3b82f6",
-  delivery: "#10b981",
-  stop: "#f59e0b",
+  daily: "Daily",
+  weekday: "Weekday",
+  weekend: "Weekend",
+  wa: "WA",
+  alt1: "Alt 1",
+  alt2: "Alt 2",
 };
 
 export default function RouteDetailScreen() {
@@ -194,7 +191,6 @@ function StopRow({
   onInfo: () => void;
   colors: ReturnType<typeof useColors>;
 }) {
-  const deliveryColor = DELIVERY_COLOR[stop.type] ?? "#6b7280";
   const deliveryLabel = DELIVERY_LABEL[stop.type] ?? stop.type;
 
   return (
@@ -214,16 +210,13 @@ function StopRow({
         {stop.locationName}
       </Text>
 
-      <View style={{ flex: 1, alignItems: "center" }}>
-        <View style={[styles.deliveryBadge, { backgroundColor: `${deliveryColor}18` }]}>
-          <Text style={[styles.deliveryText, { color: deliveryColor }]}>{deliveryLabel}</Text>
-        </View>
-      </View>
+      <Text style={[styles.cellText, { color: colors.foreground, flex: 1, textAlign: "center" }]}>
+        {deliveryLabel}
+      </Text>
 
       <View style={{ flex: 0.8, alignItems: "center" }}>
-        <Pressable onPress={onInfo} style={[styles.infoBtn, { backgroundColor: colors.primary }]}>
-          <Feather name="info" size={13} color="#fff" />
-          <Text style={styles.infoBtnText}>Info</Text>
+        <Pressable onPress={onInfo} style={styles.infoIconBtn}>
+          <Feather name="info" size={20} color={colors.primary} />
         </Pressable>
       </View>
     </View>
@@ -440,28 +433,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
   },
-  deliveryBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  deliveryText: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    textAlign: "center",
-  },
-  infoBtn: {
-    flexDirection: "row",
+  infoIconBtn: {
+    padding: 6,
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 6,
-  },
-  infoBtnText: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
+    justifyContent: "center",
   },
 
   /* FAB */
