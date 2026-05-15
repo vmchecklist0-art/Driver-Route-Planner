@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -16,7 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useRoutes } from "@/contexts/RoutesContext";
-import type { Stop, StopStatus } from "@/contexts/RoutesContext";
+import type { Stop } from "@/contexts/RoutesContext";
 import StatusBadge from "@/components/StatusBadge";
 import AddStopModal from "@/components/AddStopModal";
 
@@ -36,20 +35,22 @@ export default function RouteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { getRouteById, updateStopStatus, deleteRoute } = useRoutes();
+  const { getRouteById, deleteRoute } = useRoutes();
   const [showAddStop, setShowAddStop] = useState(false);
   const [infoStop, setInfoStop] = useState<Stop | null>(null);
 
   const route = getRouteById(id ?? "");
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const topPad = Platform.OS === "web" ? 44 : insets.top;
 
   if (!route) {
     return (
       <View style={[styles.root, { backgroundColor: colors.background }]}>
-        <View style={[styles.notFoundHeader, { paddingTop: topPad + 16, backgroundColor: colors.navy }]}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+        <View style={[styles.navBar, { backgroundColor: colors.navy, paddingTop: topPad }]}>
+          <Pressable onPress={() => router.back()} style={styles.navBackBtn}>
             <Feather name="arrow-left" size={22} color="#fff" />
           </Pressable>
+          <Text style={styles.navTitle} numberOfLines={1}>Route</Text>
+          <View style={styles.navRight} />
         </View>
         <View style={styles.notFound}>
           <Feather name="alert-circle" size={40} color={colors.border} />
@@ -79,19 +80,20 @@ export default function RouteDetailScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.navy, paddingTop: topPad + 8 }]}>
-        <View style={styles.headerTop}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Feather name="arrow-left" size={22} color="#fff" />
-          </Pressable>
-          <Pressable onPress={handleDelete} style={styles.deleteBtn}>
-            <Feather name="trash-2" size={18} color="rgba(255,255,255,0.6)" />
-          </Pressable>
-        </View>
 
-        <Text style={styles.routeName} numberOfLines={2}>{route.name}</Text>
+      {/* ── Sticky Nav Bar ── */}
+      <View style={[styles.navBar, { backgroundColor: colors.navy, paddingTop: topPad }]}>
+        <Pressable onPress={() => router.back()} style={styles.navBackBtn}>
+          <Feather name="arrow-left" size={22} color="#fff" />
+        </Pressable>
+        <Text style={styles.navTitle} numberOfLines={1}>{route.name}</Text>
+        <Pressable onPress={handleDelete} style={styles.navDeleteBtn}>
+          <Feather name="trash-2" size={18} color="rgba(255,255,255,0.65)" />
+        </Pressable>
+      </View>
 
+      {/* ── Route Info (below nav, still sticky) ── */}
+      <View style={[styles.routeInfo, { backgroundColor: colors.navy }]}>
         <View style={styles.metaRow}>
           <Feather name="user" size={13} color="rgba(255,255,255,0.6)" />
           <Text style={styles.metaText}>{route.driverName}</Text>
@@ -111,21 +113,21 @@ export default function RouteDetailScreen() {
         </View>
       </View>
 
-      {/* Table Header */}
+      {/* ── Sticky Table Header ── */}
       <View style={[styles.tableHeader, { backgroundColor: colors.muted, borderBottomColor: colors.border }]}>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.45, textAlign: "center" }]}>No</Text>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.65, textAlign: "center" }]}>Code</Text>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 2, textAlign: "center" }]}>Name</Text>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 1, textAlign: "center" }]}>Delivery</Text>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.8, textAlign: "center" }]}>Action</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.45 }]}>No</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.65 }]}>Code</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 2 }]}>Name</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 1 }]}>Delivery</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.8 }]}>Action</Text>
       </View>
 
-      {/* Stops list */}
+      {/* ── Scrollable Stop List ── */}
       <FlatList
         data={route.stops}
         keyExtractor={(s) => s.id}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 120 }]}
-        scrollEnabled={!!route.stops.length}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        scrollEnabled
         ItemSeparatorComponent={() => (
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
         )}
@@ -147,7 +149,7 @@ export default function RouteDetailScreen() {
         )}
       />
 
-      {/* FAB */}
+      {/* ── FAB ── */}
       <View style={[styles.fab, { backgroundColor: colors.primary, bottom: insets.bottom + 20 }]}>
         <Pressable style={styles.fabInner} onPress={() => setShowAddStop(true)}>
           <Feather name="plus" size={24} color="#fff" />
@@ -183,6 +185,9 @@ export default function RouteDetailScreen() {
   );
 }
 
+/* ──────────────────────────────────────────── */
+/*  Stop Row                                    */
+/* ──────────────────────────────────────────── */
 function StopRow({
   stop,
   onInfo,
@@ -197,17 +202,14 @@ function StopRow({
 
   return (
     <View style={[styles.row, { backgroundColor: colors.card }]}>
-      {/* No */}
       <Text style={[styles.cellText, { color: colors.mutedForeground, flex: 0.45, textAlign: "center" }]}>
         {stop.order}
       </Text>
 
-      {/* Code */}
       <Text style={[styles.cellBold, { color: colors.foreground, flex: 0.65, textAlign: "center" }]}>
         {stop.code}
       </Text>
 
-      {/* Name */}
       <Text
         style={[styles.cellText, { color: colors.foreground, flex: 2, textAlign: "center" }]}
         numberOfLines={2}
@@ -215,21 +217,14 @@ function StopRow({
         {stop.locationName}
       </Text>
 
-      {/* Delivery */}
       <View style={{ flex: 1, alignItems: "center" }}>
         <View style={[styles.deliveryBadge, { backgroundColor: `${deliveryColor}18` }]}>
-          <Text style={[styles.deliveryText, { color: deliveryColor }]}>
-            {deliveryLabel}
-          </Text>
+          <Text style={[styles.deliveryText, { color: deliveryColor }]}>{deliveryLabel}</Text>
         </View>
       </View>
 
-      {/* Action — Info button */}
       <View style={{ flex: 0.8, alignItems: "center" }}>
-        <Pressable
-          onPress={onInfo}
-          style={[styles.infoBtn, { backgroundColor: colors.primary }]}
-        >
+        <Pressable onPress={onInfo} style={[styles.infoBtn, { backgroundColor: colors.primary }]}>
           <Feather name="info" size={13} color="#fff" />
           <Text style={styles.infoBtnText}>Info</Text>
         </Pressable>
@@ -238,6 +233,9 @@ function StopRow({
   );
 }
 
+/* ──────────────────────────────────────────── */
+/*  Info Sheet                                  */
+/* ──────────────────────────────────────────── */
 function InfoSheet({
   stop,
   colors,
@@ -249,19 +247,20 @@ function InfoSheet({
   insets: { top: number; bottom: number };
   onClose: () => void;
 }) {
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const topPad = Platform.OS === "web" ? 44 : insets.top;
 
   return (
-    <View style={[styles.infoSheet, { backgroundColor: colors.background, paddingTop: topPad + 16, paddingBottom: insets.bottom + 16 }]}>
-      <View style={styles.infoSheetTopBar}>
-        <Text style={[styles.infoSheetTitle, { color: colors.foreground }]}>Stop Info</Text>
-        <Pressable onPress={onClose} style={styles.closeBtn}>
-          <Feather name="x" size={20} color={colors.mutedForeground} />
+    <View style={[styles.infoSheet, { backgroundColor: colors.background }]}>
+      {/* Nav bar inside modal */}
+      <View style={[styles.navBar, { backgroundColor: colors.navy, paddingTop: topPad }]}>
+        <Pressable onPress={onClose} style={styles.navBackBtn}>
+          <Feather name="arrow-left" size={22} color="#fff" />
         </Pressable>
+        <Text style={styles.navTitle} numberOfLines={1}>Stop Info</Text>
+        <View style={styles.navRight} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.infoSheetContent}>
-        {/* Stop identity */}
+      <ScrollView contentContainerStyle={[styles.infoSheetContent, { paddingBottom: insets.bottom + 40 }]}>
         <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <InfoRow label="No" value={String(stop.order)} colors={colors} />
           <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />
@@ -274,7 +273,6 @@ function InfoSheet({
           <InfoRow label="Status" value={stop.status} colors={colors} />
         </View>
 
-        {/* Address */}
         <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Location</Text>
         <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <InfoRow label="Address" value={stop.address} colors={colors} />
@@ -282,19 +280,19 @@ function InfoSheet({
           <InfoRow label="City" value={stop.city} colors={colors} />
         </View>
 
-        {/* Contact */}
         {(stop.contactName || stop.phone) && (
           <>
             <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Contact</Text>
             <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {stop.contactName && <InfoRow label="Name" value={stop.contactName} colors={colors} />}
-              {stop.contactName && stop.phone && <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />}
+              {stop.contactName && stop.phone && (
+                <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />
+              )}
               {stop.phone && <InfoRow label="Phone" value={stop.phone} colors={colors} />}
             </View>
           </>
         )}
 
-        {/* Notes */}
         {stop.notes && (
           <>
             <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Notes</Text>
@@ -325,26 +323,48 @@ function InfoRow({
   );
 }
 
+/* ──────────────────────────────────────────── */
+/*  Styles                                      */
+/* ──────────────────────────────────────────── */
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+
+  /* Nav Bar */
+  navBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingBottom: 12,
     gap: 8,
   },
-  headerTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  navBackBtn: {
+    width: 36,
+    height: 36,
     alignItems: "center",
-    marginBottom: 4,
+    justifyContent: "center",
+    borderRadius: 18,
   },
-  backBtn: { padding: 4 },
-  deleteBtn: { padding: 8 },
-  routeName: {
-    fontSize: 20,
+  navTitle: {
+    flex: 1,
+    fontSize: 17,
     fontFamily: "Inter_700Bold",
     color: "#ffffff",
-    lineHeight: 26,
+    textAlign: "center",
+  },
+  navDeleteBtn: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+  },
+  navRight: { width: 36 },
+
+  /* Route Info */
+  routeInfo: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    gap: 10,
   },
   metaRow: {
     flexDirection: "row",
@@ -363,7 +383,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.3)",
     marginHorizontal: 2,
   },
-  progressSection: { gap: 8, marginTop: 4 },
+  progressSection: { gap: 8 },
   progressLabelRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -384,6 +404,8 @@ const styles = StyleSheet.create({
     borderRadius: 99,
     backgroundColor: "#60a5fa",
   },
+
+  /* Table Header */
   tableHeader: {
     flexDirection: "row",
     paddingHorizontal: 8,
@@ -396,8 +418,10 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     textTransform: "uppercase",
     letterSpacing: 0.5,
+    textAlign: "center",
   },
-  list: {},
+
+  /* Stop Rows */
   separator: { height: 1 },
   row: {
     flexDirection: "row",
@@ -437,6 +461,8 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
   },
+
+  /* FAB */
   fab: {
     position: "absolute",
     right: 20,
@@ -460,10 +486,8 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
   },
-  notFoundHeader: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
+
+  /* Not Found */
   notFound: {
     flex: 1,
     alignItems: "center",
@@ -474,6 +498,8 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: "Inter_600SemiBold",
   },
+
+  /* Empty */
   empty: {
     alignItems: "center",
     paddingTop: 60,
@@ -490,25 +516,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: 40,
   },
-  // Info Sheet
-  infoSheet: {
-    flex: 1,
-    paddingHorizontal: 20,
-  },
-  infoSheetTopBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  infoSheetTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-  },
-  closeBtn: { padding: 4 },
+
+  /* Info Sheet */
+  infoSheet: { flex: 1 },
   infoSheetContent: {
+    paddingHorizontal: 20,
     gap: 6,
-    paddingBottom: 40,
   },
   sectionLabel: {
     fontSize: 11,
