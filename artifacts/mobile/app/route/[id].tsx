@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useRoutes } from "@/contexts/RoutesContext";
 import type { Stop } from "@/contexts/RoutesContext";
+import { useEditMode } from "@/contexts/EditModeContext";
 import StatusBadge from "@/components/StatusBadge";
 import AddStopModal from "@/components/AddStopModal";
 
@@ -33,6 +34,7 @@ export default function RouteDetailScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { getRouteById, deleteRoute } = useRoutes();
+  const { editMode } = useEditMode();
   const [showAddStop, setShowAddStop] = useState(false);
   const [infoStop, setInfoStop] = useState<Stop | null>(null);
 
@@ -85,12 +87,16 @@ export default function RouteDetailScreen() {
         </Pressable>
         <Text style={styles.navTitle} numberOfLines={1}>{route.name}</Text>
         <View style={styles.navActions}>
-          <Pressable onPress={() => setShowAddStop(true)} style={styles.navActionBtn}>
-            <Feather name="plus" size={20} color="#fff" />
-          </Pressable>
-          <Pressable onPress={handleDelete} style={styles.navActionBtn}>
-            <Feather name="trash-2" size={18} color="rgba(255,255,255,0.65)" />
-          </Pressable>
+          {editMode && (
+            <>
+              <Pressable onPress={() => setShowAddStop(true)} style={styles.navActionBtn}>
+                <Feather name="plus" size={20} color="#fff" />
+              </Pressable>
+              <Pressable onPress={handleDelete} style={styles.navActionBtn}>
+                <Feather name="trash-2" size={18} color="rgba(255,255,255,0.65)" />
+              </Pressable>
+            </>
+          )}
         </View>
       </View>
 

@@ -14,6 +14,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { EditModeProvider } from "@/contexts/EditModeContext";
 import { RoutesProvider } from "@/contexts/RoutesContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 
@@ -54,6 +55,7 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
+            <EditModeProvider>
             <RoutesProvider>
               <GestureHandlerRootView>
                 <KeyboardProvider>
@@ -61,6 +63,7 @@ export default function RootLayout() {
                 </KeyboardProvider>
               </GestureHandlerRootView>
             </RoutesProvider>
+            </EditModeProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </ErrorBoundary>
