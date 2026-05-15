@@ -14,6 +14,7 @@ export type RouteStatus = "pending" | "in-progress" | "completed";
 export interface Stop {
   id: string;
   order: number;
+  code: string;
   locationName: string;
   address: string;
   city: string;
@@ -44,7 +45,7 @@ interface RoutesContextType {
 
 const RoutesContext = createContext<RoutesContextType | undefined>(undefined);
 
-const STORAGE_KEY = "driver_routes_v1";
+const STORAGE_KEY = "driver_routes_v2";
 
 const SAMPLE_ROUTES: Route[] = [
   {
@@ -57,10 +58,11 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-1",
         order: 1,
-        locationName: "Central Warehouse",
+        code: "96",
+        locationName: "Avisenna Woman",
         address: "12 Industrial Ave",
         city: "Springfield",
-        type: "pickup",
+        type: "delivery",
         contactName: "Tom Richards",
         phone: "555-0101",
         notes: "Load dock B, 8:00 AM slot",
@@ -69,6 +71,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-2",
         order: 2,
+        code: "42",
         locationName: "Maple Grocery Store",
         address: "340 Maple Street",
         city: "Springfield",
@@ -81,6 +84,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-3",
         order: 3,
+        code: "17",
         locationName: "Green Valley Pharmacy",
         address: "87 Valley Road",
         city: "Riverside",
@@ -93,10 +97,11 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-4",
         order: 4,
+        code: "83",
         locationName: "Riverside School",
         address: "201 School Lane",
         city: "Riverside",
-        type: "delivery",
+        type: "pickup",
         contactName: "Principal Davies",
         phone: "555-0404",
         notes: "Before 11:00 AM",
@@ -105,6 +110,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-5",
         order: 5,
+        code: "55",
         locationName: "East Side Depot",
         address: "90 Depot Blvd",
         city: "Eastville",
@@ -126,6 +132,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-6",
         order: 1,
+        code: "31",
         locationName: "South Warehouse",
         address: "5 Harbor Way",
         city: "Southport",
@@ -138,6 +145,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-7",
         order: 2,
+        code: "78",
         locationName: "Harbor Hotel",
         address: "22 Oceanview Drive",
         city: "Southport",
@@ -150,6 +158,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-8",
         order: 3,
+        code: "14",
         locationName: "Marina Fish Market",
         address: "67 Pier Street",
         city: "Southport",
@@ -175,6 +184,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-9",
         order: 1,
+        code: "62",
         locationName: "West Hub Facility",
         address: "100 Commerce Blvd",
         city: "Westburg",
@@ -187,6 +197,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-10",
         order: 2,
+        code: "29",
         locationName: "TechCorp HQ",
         address: "450 Innovation Drive",
         city: "Westburg",
@@ -199,6 +210,7 @@ const SAMPLE_ROUTES: Route[] = [
       {
         id: "stop-11",
         order: 3,
+        code: "47",
         locationName: "Sunset Retail Park",
         address: "780 Sunset Blvd",
         city: "Westburg",

@@ -5,11 +5,12 @@ import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,16 +20,16 @@ import type { Stop, StopStatus } from "@/contexts/RoutesContext";
 import StatusBadge from "@/components/StatusBadge";
 import AddStopModal from "@/components/AddStopModal";
 
-const TYPE_COLOR: Record<string, string> = {
+const DELIVERY_LABEL: Record<string, string> = {
+  pickup: "Pickup",
+  delivery: "Daily",
+  stop: "Transit",
+};
+
+const DELIVERY_COLOR: Record<string, string> = {
   pickup: "#3b82f6",
   delivery: "#10b981",
   stop: "#f59e0b",
-};
-
-const TYPE_ICON: Record<string, string> = {
-  pickup: "arrow-up-circle",
-  delivery: "package",
-  stop: "pause-circle",
 };
 
 export default function RouteDetailScreen() {
@@ -37,7 +38,7 @@ export default function RouteDetailScreen() {
   const insets = useSafeAreaInsets();
   const { getRouteById, updateStopStatus, deleteRoute } = useRoutes();
   const [showAddStop, setShowAddStop] = useState(false);
-  const [expandedStop, setExpandedStop] = useState<string | null>(null);
+  const [infoStop, setInfoStop] = useState<Stop | null>(null);
 
   const route = getRouteById(id ?? "");
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -57,13 +58,6 @@ export default function RouteDetailScreen() {
       </View>
     );
   }
-
-  const handleCycleStatus = (stop: Stop) => {
-    const cycle: StopStatus[] = ["pending", "visited", "skipped"];
-    const next = cycle[(cycle.indexOf(stop.status) + 1) % cycle.length];
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    updateStopStatus(route.id, stop.id, next);
-  };
 
   const handleDelete = () => {
     Alert.alert("Delete Route", `Delete "${route.name}"? This cannot be undone.`, [
@@ -85,6 +79,7 @@ export default function RouteDetailScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      {/* Header */}
       <View style={[styles.header, { backgroundColor: colors.navy, paddingTop: topPad + 8 }]}>
         <View style={styles.headerTop}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
@@ -116,13 +111,16 @@ export default function RouteDetailScreen() {
         </View>
       </View>
 
-      <View style={styles.tableHeader}>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.35 }]}>#</Text>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 2 }]}>Location</Text>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 1.2 }]}>Type</Text>
-        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 1.2, textAlign: "right" }]}>Status</Text>
+      {/* Table Header */}
+      <View style={[styles.tableHeader, { backgroundColor: colors.muted, borderBottomColor: colors.border }]}>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.45, textAlign: "center" }]}>No</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.65, textAlign: "center" }]}>Code</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 2, textAlign: "center" }]}>Name</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 1, textAlign: "center" }]}>Delivery</Text>
+        <Text style={[styles.thText, { color: colors.mutedForeground, flex: 0.8, textAlign: "center" }]}>Action</Text>
       </View>
 
+      {/* Stops list */}
       <FlatList
         data={route.stops}
         keyExtractor={(s) => s.id}
@@ -143,123 +141,186 @@ export default function RouteDetailScreen() {
         renderItem={({ item: stop }) => (
           <StopRow
             stop={stop}
-            expanded={expandedStop === stop.id}
-            onToggle={() =>
-              setExpandedStop(expandedStop === stop.id ? null : stop.id)
-            }
-            onCycleStatus={() => handleCycleStatus(stop)}
+            onInfo={() => setInfoStop(stop)}
             colors={colors}
           />
         )}
       />
 
-      <View
-        style={[
-          styles.fab,
-          { backgroundColor: colors.primary, bottom: insets.bottom + 20 },
-        ]}
-      >
-        <Pressable
-          style={styles.fabInner}
-          onPress={() => setShowAddStop(true)}
-        >
+      {/* FAB */}
+      <View style={[styles.fab, { backgroundColor: colors.primary, bottom: insets.bottom + 20 }]}>
+        <Pressable style={styles.fabInner} onPress={() => setShowAddStop(true)}>
           <Feather name="plus" size={24} color="#fff" />
           <Text style={styles.fabText}>Add Stop</Text>
         </Pressable>
       </View>
 
+      {/* Add Stop Modal */}
       <AddStopModal
         visible={showAddStop}
         onClose={() => setShowAddStop(false)}
         routeId={route.id}
         currentStopCount={route.stops.length}
       />
+
+      {/* Info Modal */}
+      <Modal
+        visible={!!infoStop}
+        animationType="slide"
+        presentationStyle="formSheet"
+        onRequestClose={() => setInfoStop(null)}
+      >
+        {infoStop && (
+          <InfoSheet
+            stop={infoStop}
+            colors={colors}
+            insets={insets}
+            onClose={() => setInfoStop(null)}
+          />
+        )}
+      </Modal>
     </View>
   );
 }
 
 function StopRow({
   stop,
-  expanded,
-  onToggle,
-  onCycleStatus,
+  onInfo,
   colors,
 }: {
   stop: Stop;
-  expanded: boolean;
-  onToggle: () => void;
-  onCycleStatus: () => void;
+  onInfo: () => void;
   colors: ReturnType<typeof useColors>;
 }) {
-  const typeColor = TYPE_COLOR[stop.type] ?? "#6b7280";
-  const typeIcon = TYPE_ICON[stop.type] ?? "circle";
+  const deliveryColor = DELIVERY_COLOR[stop.type] ?? "#6b7280";
+  const deliveryLabel = DELIVERY_LABEL[stop.type] ?? stop.type;
 
   return (
-    <View>
-      <Pressable style={[styles.row, { backgroundColor: colors.card }]} onPress={onToggle}>
-        <Text style={[styles.orderNum, { color: colors.mutedForeground, flex: 0.35 }]}>
-          {stop.order}
-        </Text>
-        <View style={{ flex: 2 }}>
-          <Text style={[styles.locationName, { color: colors.foreground }]} numberOfLines={1}>
-            {stop.locationName}
-          </Text>
-          <Text style={[styles.cityText, { color: colors.mutedForeground }]} numberOfLines={1}>
-            {stop.address}, {stop.city}
-          </Text>
-        </View>
-        <View style={[styles.typeTag, { backgroundColor: `${typeColor}18`, flex: 1.2 }]}>
-          <Feather name={typeIcon as any} size={11} color={typeColor} />
-          <Text style={[styles.typeText, { color: typeColor }]}>
-            {stop.type.charAt(0).toUpperCase() + stop.type.slice(1)}
-          </Text>
-        </View>
-        <TouchableOpacity
-          onPress={onCycleStatus}
-          style={{ flex: 1.2, alignItems: "flex-end" }}
-        >
-          <StatusBadge status={stop.status} size="sm" />
-        </TouchableOpacity>
-      </Pressable>
+    <View style={[styles.row, { backgroundColor: colors.card }]}>
+      {/* No */}
+      <Text style={[styles.cellText, { color: colors.mutedForeground, flex: 0.45, textAlign: "center" }]}>
+        {stop.order}
+      </Text>
 
-      {expanded && (
-        <View style={[styles.expandedPanel, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-          {stop.contactName && (
-            <DetailRow icon="user" label="Contact" value={stop.contactName} colors={colors} />
-          )}
-          {stop.phone && (
-            <DetailRow icon="phone" label="Phone" value={stop.phone} colors={colors} />
-          )}
-          {stop.notes && (
-            <DetailRow icon="file-text" label="Notes" value={stop.notes} colors={colors} />
-          )}
-          {!stop.contactName && !stop.phone && !stop.notes && (
-            <Text style={[styles.noDetails, { color: colors.mutedForeground }]}>
-              No additional details
-            </Text>
-          )}
+      {/* Code */}
+      <Text style={[styles.cellBold, { color: colors.foreground, flex: 0.65, textAlign: "center" }]}>
+        {stop.code}
+      </Text>
+
+      {/* Name */}
+      <Text
+        style={[styles.cellText, { color: colors.foreground, flex: 2, textAlign: "center" }]}
+        numberOfLines={2}
+      >
+        {stop.locationName}
+      </Text>
+
+      {/* Delivery */}
+      <View style={{ flex: 1, alignItems: "center" }}>
+        <View style={[styles.deliveryBadge, { backgroundColor: `${deliveryColor}18` }]}>
+          <Text style={[styles.deliveryText, { color: deliveryColor }]}>
+            {deliveryLabel}
+          </Text>
         </View>
-      )}
+      </View>
+
+      {/* Action — Info button */}
+      <View style={{ flex: 0.8, alignItems: "center" }}>
+        <Pressable
+          onPress={onInfo}
+          style={[styles.infoBtn, { backgroundColor: colors.primary }]}
+        >
+          <Feather name="info" size={13} color="#fff" />
+          <Text style={styles.infoBtnText}>Info</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
-function DetailRow({
-  icon,
+function InfoSheet({
+  stop,
+  colors,
+  insets,
+  onClose,
+}: {
+  stop: Stop;
+  colors: ReturnType<typeof useColors>;
+  insets: { top: number; bottom: number };
+  onClose: () => void;
+}) {
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  return (
+    <View style={[styles.infoSheet, { backgroundColor: colors.background, paddingTop: topPad + 16, paddingBottom: insets.bottom + 16 }]}>
+      <View style={styles.infoSheetTopBar}>
+        <Text style={[styles.infoSheetTitle, { color: colors.foreground }]}>Stop Info</Text>
+        <Pressable onPress={onClose} style={styles.closeBtn}>
+          <Feather name="x" size={20} color={colors.mutedForeground} />
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.infoSheetContent}>
+        {/* Stop identity */}
+        <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <InfoRow label="No" value={String(stop.order)} colors={colors} />
+          <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />
+          <InfoRow label="Code" value={stop.code} colors={colors} />
+          <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />
+          <InfoRow label="Name" value={stop.locationName} colors={colors} />
+          <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />
+          <InfoRow label="Delivery" value={DELIVERY_LABEL[stop.type] ?? stop.type} colors={colors} />
+          <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />
+          <InfoRow label="Status" value={stop.status} colors={colors} />
+        </View>
+
+        {/* Address */}
+        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Location</Text>
+        <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <InfoRow label="Address" value={stop.address} colors={colors} />
+          <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />
+          <InfoRow label="City" value={stop.city} colors={colors} />
+        </View>
+
+        {/* Contact */}
+        {(stop.contactName || stop.phone) && (
+          <>
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Contact</Text>
+            <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              {stop.contactName && <InfoRow label="Name" value={stop.contactName} colors={colors} />}
+              {stop.contactName && stop.phone && <View style={[styles.infoCardDivider, { backgroundColor: colors.border }]} />}
+              {stop.phone && <InfoRow label="Phone" value={stop.phone} colors={colors} />}
+            </View>
+          </>
+        )}
+
+        {/* Notes */}
+        {stop.notes && (
+          <>
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Notes</Text>
+            <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.notesText, { color: colors.foreground }]}>{stop.notes}</Text>
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function InfoRow({
   label,
   value,
   colors,
 }: {
-  icon: string;
   label: string;
   value: string;
   colors: ReturnType<typeof useColors>;
 }) {
   return (
-    <View style={styles.detailRow}>
-      <Feather name={icon as any} size={13} color={colors.mutedForeground} />
-      <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>{label}:</Text>
-      <Text style={[styles.detailValue, { color: colors.foreground }]} numberOfLines={2}>{value}</Text>
+    <View style={styles.infoRowItem}>
+      <Text style={[styles.infoRowLabel, { color: colors.mutedForeground }]}>{label}</Text>
+      <Text style={[styles.infoRowValue, { color: colors.foreground }]}>{value}</Text>
     </View>
   );
 }
@@ -325,80 +386,56 @@ const styles = StyleSheet.create({
   },
   tableHeader: {
     flexDirection: "row",
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
     paddingVertical: 10,
     alignItems: "center",
+    borderBottomWidth: 1,
   },
   thText: {
     fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_700Bold",
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   list: {},
-  separator: { height: 1, marginHorizontal: 16 },
+  separator: { height: 1 },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
     paddingVertical: 12,
-    gap: 8,
+    gap: 4,
   },
-  orderNum: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-  },
-  locationName: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    lineHeight: 19,
-  },
-  cityText: {
-    fontSize: 12,
+  cellText: {
+    fontSize: 13,
     fontFamily: "Inter_400Regular",
-    lineHeight: 17,
   },
-  typeTag: {
+  cellBold: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+  },
+  deliveryBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  deliveryText: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    textAlign: "center",
+  },
+  infoBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
     borderRadius: 6,
-    alignSelf: "flex-start",
   },
-  typeText: {
+  infoBtnText: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
-  },
-  expandedPanel: {
-    marginHorizontal: 16,
-    marginBottom: 4,
-    borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    gap: 8,
-  },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-  },
-  detailLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
-    minWidth: 52,
-  },
-  detailValue: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    flex: 1,
-  },
-  noDetails: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-    paddingVertical: 4,
+    color: "#fff",
   },
   fab: {
     position: "absolute",
@@ -452,5 +489,62 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     textAlign: "center",
     paddingHorizontal: 40,
+  },
+  // Info Sheet
+  infoSheet: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  infoSheetTopBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  infoSheetTitle: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+  },
+  closeBtn: { padding: 4 },
+  infoSheetContent: {
+    gap: 6,
+    paddingBottom: 40,
+  },
+  sectionLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginTop: 14,
+    marginBottom: 4,
+  },
+  infoCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    overflow: "hidden",
+  },
+  infoCardDivider: { height: 1 },
+  infoRowItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  infoRowLabel: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+  },
+  infoRowValue: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    maxWidth: "60%",
+    textAlign: "right",
+  },
+  notesText: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 22,
+    padding: 16,
   },
 });

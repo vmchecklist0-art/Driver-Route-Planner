@@ -25,12 +25,18 @@ const genId = () =>
   Date.now().toString() + Math.random().toString(36).substr(2, 6);
 
 const TYPES: StopType[] = ["pickup", "delivery", "stop"];
+const TYPE_LABELS: Record<StopType, string> = {
+  pickup: "Pickup",
+  delivery: "Daily",
+  stop: "Transit",
+};
 
 export default function AddStopModal({ visible, onClose, routeId, currentStopCount }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { updateRoute, getRouteById } = useRoutes();
 
+  const [code, setCode] = useState("");
   const [locationName, setLocationName] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
@@ -41,7 +47,7 @@ export default function AddStopModal({ visible, onClose, routeId, currentStopCou
 
   const handleSave = () => {
     if (!locationName.trim() || !address.trim() || !city.trim()) {
-      Alert.alert("Missing fields", "Location name, address and city are required.");
+      Alert.alert("Missing fields", "Name, address and city are required.");
       return;
     }
     const route = getRouteById(routeId);
@@ -50,6 +56,7 @@ export default function AddStopModal({ visible, onClose, routeId, currentStopCou
     const newStop: Stop = {
       id: genId(),
       order: currentStopCount + 1,
+      code: code.trim() || String(currentStopCount + 1),
       locationName: locationName.trim(),
       address: address.trim(),
       city: city.trim(),
@@ -62,6 +69,7 @@ export default function AddStopModal({ visible, onClose, routeId, currentStopCou
 
     const updatedRoute: Route = { ...route, stops: [...route.stops, newStop] };
     updateRoute(updatedRoute);
+    setCode("");
     setLocationName("");
     setAddress("");
     setCity("");
@@ -91,12 +99,22 @@ export default function AddStopModal({ visible, onClose, routeId, currentStopCou
         </View>
 
         <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>Location Name *</Text>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>Code</Text>
+          <TextInput
+            style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+            value={code}
+            onChangeText={setCode}
+            placeholder="e.g. 96"
+            placeholderTextColor={colors.mutedForeground}
+            keyboardType="number-pad"
+          />
+
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>Name *</Text>
           <TextInput
             style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
             value={locationName}
             onChangeText={setLocationName}
-            placeholder="e.g. Central Warehouse"
+            placeholder="e.g. Avisenna Woman"
             placeholderTextColor={colors.mutedForeground}
           />
 
@@ -114,11 +132,11 @@ export default function AddStopModal({ visible, onClose, routeId, currentStopCou
             style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
             value={city}
             onChangeText={setCity}
-            placeholder="e.g. Springfield"
+            placeholder="e.g. Kuala Lumpur"
             placeholderTextColor={colors.mutedForeground}
           />
 
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>Type</Text>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>Delivery Type</Text>
           <View style={styles.typeRow}>
             {TYPES.map((t) => (
               <Pressable
@@ -138,7 +156,7 @@ export default function AddStopModal({ visible, onClose, routeId, currentStopCou
                     { color: type === t ? colors.primaryForeground : colors.mutedForeground },
                   ]}
                 >
-                  {t.charAt(0).toUpperCase() + t.slice(1)}
+                  {TYPE_LABELS[t]}
                 </Text>
               </Pressable>
             ))}
