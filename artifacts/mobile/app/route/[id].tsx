@@ -87,9 +87,14 @@ export default function RouteDetailScreen() {
           <Feather name="arrow-left" size={22} color="#fff" />
         </Pressable>
         <Text style={styles.navTitle} numberOfLines={1}>{route.name}</Text>
-        <Pressable onPress={handleDelete} style={styles.navDeleteBtn}>
-          <Feather name="trash-2" size={18} color="rgba(255,255,255,0.65)" />
-        </Pressable>
+        <View style={styles.navActions}>
+          <Pressable onPress={() => setShowAddStop(true)} style={styles.navActionBtn}>
+            <Feather name="plus" size={20} color="#fff" />
+          </Pressable>
+          <Pressable onPress={handleDelete} style={styles.navActionBtn}>
+            <Feather name="trash-2" size={18} color="rgba(255,255,255,0.65)" />
+          </Pressable>
+        </View>
       </View>
 
       {/* ── Route Info (below nav, still sticky) ── */}
@@ -148,14 +153,6 @@ export default function RouteDetailScreen() {
           />
         )}
       />
-
-      {/* ── FAB ── */}
-      <View style={[styles.fab, { backgroundColor: colors.primary, bottom: insets.bottom + 20 }]}>
-        <Pressable style={styles.fabInner} onPress={() => setShowAddStop(true)}>
-          <Feather name="plus" size={24} color="#fff" />
-          <Text style={styles.fabText}>Add Stop</Text>
-        </Pressable>
-      </View>
 
       {/* Add Stop Modal */}
       <AddStopModal
@@ -351,7 +348,12 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     textAlign: "center",
   },
-  navDeleteBtn: {
+  navActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  navActionBtn: {
     width: 36,
     height: 36,
     alignItems: "center",
