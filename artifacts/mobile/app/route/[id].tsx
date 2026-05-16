@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -108,6 +108,14 @@ export default function RouteDetailScreen() {
   const total = route.stops.length;
   const progress = total > 0 ? visited / total : 0;
 
+  const sortedStops = useMemo(() => {
+    const byCode = (a: Stop, b: Stop) =>
+      a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: "base" });
+    const active   = route.stops.filter((s) => isDeliveryActive(s.type)).sort(byCode);
+    const inactive = route.stops.filter((s) => !isDeliveryActive(s.type)).sort(byCode);
+    return [...active, ...inactive];
+  }, [route.stops]);
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
 
@@ -163,7 +171,7 @@ export default function RouteDetailScreen() {
 
       {/* ── Scrollable Stop List ── */}
       <FlatList
-        data={route.stops}
+        data={sortedStops}
         keyExtractor={(s) => s.id}
         contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
         scrollEnabled

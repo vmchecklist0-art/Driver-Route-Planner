@@ -43,7 +43,7 @@ export default function AddStopModal({ visible, onClose, routeId, currentStopCou
   const [locationName, setLocationName] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
-  const [type, setType] = useState<StopType>("delivery");
+  const [type, setType] = useState<StopType>("daily");
   const [contactName, setContactName] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -76,7 +76,7 @@ export default function AddStopModal({ visible, onClose, routeId, currentStopCou
     setLocationName("");
     setAddress("");
     setCity("");
-    setType("delivery");
+    setType("daily");
     setContactName("");
     setPhone("");
     setNotes("");
