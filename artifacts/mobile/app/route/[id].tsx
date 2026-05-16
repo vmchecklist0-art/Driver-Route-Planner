@@ -10,12 +10,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useRoutes } from "@/contexts/RoutesContext";
-import type { Stop } from "@/contexts/RoutesContext";
+import type { Route, Stop, StopType } from "@/contexts/RoutesContext";
 import { useEditMode } from "@/contexts/EditModeContext";
 import StatusBadge from "@/components/StatusBadge";
 import AddStopModal from "@/components/AddStopModal";
@@ -64,7 +65,7 @@ export default function RouteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { getRouteById, deleteRoute } = useRoutes();
+  const { getRouteById, deleteRoute, updateRoute } = useRoutes();
   const { editMode } = useEditMode();
   const [showAddStop, setShowAddStop] = useState(false);
   const [infoStop, setInfoStop] = useState<Stop | null>(null);
@@ -99,6 +100,31 @@ export default function RouteDetailScreen() {
         onPress: () => {
           deleteRoute(route.id);
           router.back();
+        },
+      },
+    ]);
+  };
+
+  const handleUpdateStop = (updated: Stop) => {
+    const newRoute: Route = {
+      ...route,
+      stops: route.stops.map((s) => (s.id === updated.id ? updated : s)),
+    };
+    updateRoute(newRoute);
+  };
+
+  const handleDeleteStop = (stopId: string) => {
+    Alert.alert("Delete Stop", "Remove this stop from the route?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          const newRoute: Route = {
+            ...route,
+            stops: route.stops.filter((s) => s.id !== stopId),
+          };
+          updateRoute(newRoute);
         },
       },
     ]);
@@ -190,7 +216,10 @@ export default function RouteDetailScreen() {
         renderItem={({ item: stop }) => (
           <StopRow
             stop={stop}
+            editMode={editMode}
             onInfo={() => setInfoStop(stop)}
+            onUpdate={handleUpdateStop}
+            onDelete={() => handleDeleteStop(stop.id)}
             colors={colors}
           />
         )}
@@ -227,89 +256,152 @@ export default function RouteDetailScreen() {
 /* ──────────────────────────────────────────── */
 /*  Stop Row                                    */
 /* ──────────────────────────────────────────── */
+const STOP_TYPES: StopType[] = ["daily", "weekday", "weekend", "wa", "alt1", "alt2"];
+
 function StopRow({
   stop,
+  editMode,
   onInfo,
+  onUpdate,
+  onDelete,
   colors,
 }: {
   stop: Stop;
+  editMode: boolean;
   onInfo: () => void;
+  onUpdate: (s: Stop) => void;
+  onDelete: () => void;
   colors: ReturnType<typeof useColors>;
 }) {
+  const [draftCode, setDraftCode] = useState(stop.code);
+  const [draftName, setDraftName] = useState(stop.locationName);
+
+  // Keep drafts in sync if stop changes from outside
+  React.useEffect(() => { setDraftCode(stop.code); }, [stop.code]);
+  React.useEffect(() => { setDraftName(stop.locationName); }, [stop.locationName]);
+
   const deliveryLabel = DELIVERY_LABEL[stop.type] ?? stop.type;
-  const dotColor = DELIVERY_COLOR[stop.type] ?? colors.primary;
-  const active = isDeliveryActive(stop.type);
+  const dotColor      = DELIVERY_COLOR[stop.type] ?? colors.primary;
+  const active        = isDeliveryActive(stop.type);
+
+  const cycleType = () => {
+    const idx  = STOP_TYPES.indexOf(stop.type);
+    const next = STOP_TYPES[(idx + 1) % STOP_TYPES.length];
+    onUpdate({ ...stop, type: next });
+  };
+
+  const commitCode = () => {
+    const val = draftCode.trim();
+    if (val && val !== stop.code) onUpdate({ ...stop, code: val });
+    else setDraftCode(stop.code);
+  };
+
+  const commitName = () => {
+    const val = draftName.trim();
+    if (val && val !== stop.locationName) onUpdate({ ...stop, locationName: val });
+    else setDraftName(stop.locationName);
+  };
 
   return (
     <View
       style={[
         styles.row,
         { backgroundColor: colors.card },
-        !active && styles.rowInactive,
+        !active && !editMode && styles.rowInactive,
       ]}
     >
-      {/* Inactive left-edge indicator */}
-      {!active && (
+      {/* Inactive left-edge bar (view mode only) */}
+      {!active && !editMode && (
         <View style={[styles.inactiveBar, { backgroundColor: colors.border }]} />
       )}
 
-      <Text
-        style={[
-          styles.cellText,
-          { color: active ? colors.mutedForeground : colors.border, flex: 0.45, textAlign: "center" },
-        ]}
-      >
+      {/* No */}
+      <Text style={[styles.cellText, { color: colors.mutedForeground, flex: 0.4, textAlign: "center" }]}>
         {stop.order}
       </Text>
 
-      <Text
-        style={[
-          styles.cellBold,
-          { color: active ? colors.foreground : colors.mutedForeground, flex: 0.65, textAlign: "center" },
-          !active && styles.textInactive,
-        ]}
-      >
-        {stop.code}
-      </Text>
-
-      <Text
-        style={[
-          styles.cellText,
-          { color: active ? colors.foreground : colors.mutedForeground, flex: 2, textAlign: "center" },
-          !active && styles.textInactive,
-        ]}
-        numberOfLines={2}
-      >
-        {stop.locationName}
-      </Text>
-
-      {/* Delivery column: colored dot + label */}
-      <View style={{ flex: 1, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 4 }}>
-        <View
-          style={[
-            styles.deliveryDot,
-            { backgroundColor: active ? dotColor : colors.border },
-          ]}
+      {/* Code */}
+      {editMode ? (
+        <TextInput
+          style={[styles.cellInput, { color: colors.foreground, borderColor: colors.border, flex: 0.7 }]}
+          value={draftCode}
+          onChangeText={setDraftCode}
+          onEndEditing={commitCode}
+          onBlur={commitCode}
+          placeholder="Code"
+          placeholderTextColor={colors.mutedForeground}
+          autoCapitalize="characters"
+          returnKeyType="done"
         />
+      ) : (
         <Text
           style={[
-            styles.cellText,
-            { color: active ? dotColor : colors.border },
+            styles.cellBold,
+            { color: active ? colors.foreground : colors.mutedForeground, flex: 0.7, textAlign: "center" },
             !active && styles.textInactive,
           ]}
         >
+          {stop.code}
+        </Text>
+      )}
+
+      {/* Name */}
+      {editMode ? (
+        <TextInput
+          style={[styles.cellInput, { color: colors.foreground, borderColor: colors.border, flex: 2 }]}
+          value={draftName}
+          onChangeText={setDraftName}
+          onEndEditing={commitName}
+          onBlur={commitName}
+          placeholder="Name"
+          placeholderTextColor={colors.mutedForeground}
+          returnKeyType="done"
+        />
+      ) : (
+        <Text
+          style={[
+            styles.cellText,
+            { color: active ? colors.foreground : colors.mutedForeground, flex: 2, textAlign: "center" },
+            !active && styles.textInactive,
+          ]}
+          numberOfLines={2}
+        >
+          {stop.locationName}
+        </Text>
+      )}
+
+      {/* Delivery — tap to cycle in edit mode */}
+      <Pressable
+        onPress={editMode ? cycleType : undefined}
+        style={{ flex: 1, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 3 }}
+      >
+        <View style={[styles.deliveryDot, { backgroundColor: active ? dotColor : colors.border }]} />
+        <Text
+          style={[
+            styles.cellText,
+            { color: editMode ? dotColor : (active ? dotColor : colors.border) },
+            !active && !editMode && styles.textInactive,
+          ]}
+          numberOfLines={1}
+        >
           {deliveryLabel}
         </Text>
-      </View>
+        {editMode && (
+          <Feather name="chevron-right" size={10} color={dotColor} />
+        )}
+      </Pressable>
 
+      {/* Action */}
       <View style={{ flex: 0.8, alignItems: "center" }}>
-        <Pressable onPress={onInfo} style={styles.infoIconBtn}>
-          <Feather
-            name="info"
-            size={20}
-            color={active ? "#22c55e" : "#ef4444"}
-          />
-        </Pressable>
+        {editMode ? (
+          <Pressable onPress={onDelete} style={styles.infoIconBtn}>
+            <Feather name="trash-2" size={17} color="#ef4444" />
+          </Pressable>
+        ) : (
+          <Pressable onPress={onInfo} style={styles.infoIconBtn}>
+            <Feather name="info" size={18} color={active ? "#22c55e" : "#ef4444"} />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -514,19 +606,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 8,
-    paddingVertical: 12,
-    gap: 4,
+    paddingVertical: 8,
+    gap: 3,
   },
   cellText: {
-    fontSize: 13,
+    fontSize: 11,
     fontFamily: "Inter_400Regular",
   },
   cellBold: {
-    fontSize: 13,
+    fontSize: 11,
     fontFamily: "Inter_600SemiBold",
   },
+  cellInput: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    textAlign: "center",
+  },
   infoIconBtn: {
-    padding: 6,
+    padding: 5,
     alignItems: "center",
     justifyContent: "center",
   },
