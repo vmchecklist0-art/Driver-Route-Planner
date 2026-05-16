@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import type { Route } from "@/contexts/RoutesContext";
 import StatusBadge from "./StatusBadge";
+import design from "@/constants/design";
 
 interface Props {
   route: Route;
@@ -77,9 +78,9 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 14,
     borderWidth: 1,
-    padding: 16,
-    marginBottom: 12,
-    gap: 8,
+    padding: design.spacing.lg,
+    marginBottom: design.spacing.md,
+    gap: design.spacing.sm,
   },
   header: {
     flexDirection: "row",

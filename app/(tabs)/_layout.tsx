@@ -19,6 +19,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "map", selected: "map.fill" }} />
         <Label>Routes</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="locations">
+        <Icon sf={{ default: "mappin", selected: "mappin.fill" }} />
+        <Label>Location</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} />
         <Label>Settings</Label>
@@ -90,6 +94,18 @@ function ClassicTabLayout() {
         }}
       />
       <Tabs.Screen
+        name="locations"
+        options={{
+          title: "Location",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="mappin" tintColor={color} size={24} />
+            ) : (
+              <Feather name="map-pin" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
         name="settings"
         options={{
           title: "Settings",
@@ -106,7 +122,8 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) {
+  // Prefer native tab layout on iOS for iPhone-style appearance
+  if (Platform.OS === "ios" || isLiquidGlassAvailable()) {
     return <NativeTabLayout />;
   }
   return <ClassicTabLayout />;

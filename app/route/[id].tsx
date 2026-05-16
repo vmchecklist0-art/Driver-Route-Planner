@@ -146,27 +146,10 @@ export default function RouteDetailScreen() {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
 
       {/* ── Sticky Nav Bar ── */}
-      <View style={[styles.navBar, { backgroundColor: colors.navy, paddingTop: topPad }]}>
-        <Pressable onPress={() => router.back()} style={styles.navBackBtn}>
-          <Feather name="arrow-left" size={22} color="#fff" />
-        </Pressable>
-        <Text style={styles.navTitle} numberOfLines={1}>{route.name}</Text>
-        <View style={styles.navActions}>
-          {editMode && (
-            <>
-              <Pressable onPress={() => setShowAddStop(true)} style={styles.navActionBtn}>
-                <Feather name="plus" size={20} color="#fff" />
-              </Pressable>
-              <Pressable onPress={handleDelete} style={styles.navActionBtn}>
-                <Feather name="trash-2" size={18} color="rgba(255,255,255,0.65)" />
-              </Pressable>
-            </>
-          )}
-        </View>
-      </View>
+      <View style={[styles.navBar, { backgroundColor: colors.navy, paddingTop: topPad, paddingHorizontal: 16 }]} />
 
       {/* ── Route Info (below nav, still sticky) ── */}
-      <View style={[styles.routeInfo, { backgroundColor: colors.navy }]}>
+      <View style={[styles.routeInfo, { backgroundColor: colors.navy, paddingHorizontal: 20 }]}>
         <View style={styles.metaRow}>
           <Feather name="user" size={13} color="rgba(255,255,255,0.6)" />
           <Text style={styles.metaText}>{route.driverName}</Text>

@@ -5,35 +5,38 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors } from "@/hooks/useColors";
-import { useRoutes } from "@/contexts/RoutesContext";
-import RouteCard from "@/components/RouteCard";
-import AddRouteModal from "@/components/AddRouteModal";
+      <View
+        style={[styles.header, { backgroundColor: colors.navy, paddingTop: topPad + design.spacing.lg }]}
+      >
+        <View style={[styles.headerRow, styles.headerRowColumn]}>
+          <View style={styles.titleRow}>
+            <Text style={styles.headerTitle}>All Routes</Text>
+            <Pressable
+              onPress={() => setShowAdd(true)}
+              style={[styles.addBtn, { backgroundColor: colors.primary }]}
+            >
+              <Feather name="plus" size={20} color="#fff" />
+            </Pressable>
+          </View>
 
-type Filter = "all" | "pending" | "in-progress" | "completed";
+          <View style={[styles.searchBox, { backgroundColor: "rgba(255,255,255,0.1)", marginTop: design.spacing.sm }]}> 
+            <Feather name="search" size={15} color="rgba(255,255,255,0.5)" />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search routes or drivers..."
+              placeholderTextColor="rgba(255,255,255,0.4)"
+              value={search}
+              onChangeText={setSearch}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch("")}> 
+                <Feather name="x" size={15} color="rgba(255,255,255,0.5)" />
+              </Pressable>
+            )}
+          </View>
+        </View>
 
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "pending", label: "Pending" },
-  { key: "in-progress", label: "Active" },
-  { key: "completed", label: "Done" },
-];
-
-export default function AllRoutesScreen() {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const { routes } = useRoutes();
-  const [filter, setFilter] = useState<Filter>("all");
-  const [search, setSearch] = useState("");
-  const [showAdd, setShowAdd] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-
+        <View style={styles.filterRow}>
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const filtered = routes
@@ -49,7 +52,7 @@ export default function AllRoutesScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <View
-        style={[styles.header, { backgroundColor: colors.navy, paddingTop: topPad + 16 }]}
+        style={[styles.header, { backgroundColor: colors.navy, paddingTop: topPad + design.spacing.lg }]}
       >
         <View style={styles.headerRow}>
           <Text style={styles.headerTitle}>All Routes</Text>
@@ -61,7 +64,7 @@ export default function AllRoutesScreen() {
           </Pressable>
         </View>
 
-        <View style={[styles.searchBox, { backgroundColor: "rgba(255,255,255,0.1)" }]}>
+        <View style={[styles.searchBox, { backgroundColor: "rgba(255,255,255,0.1)", paddingVertical: design.spacing.sm }]}>
           <Feather name="search" size={15} color="rgba(255,255,255,0.5)" />
           <TextInput
             style={styles.searchInput}
@@ -77,7 +80,7 @@ export default function AllRoutesScreen() {
           )}
         </View>
 
-        <View style={styles.filterRow}>
+        <View style={[styles.filterRow, { paddingBottom: design.spacing.md }] }>
           {FILTERS.map((f) => (
             <Pressable
               key={f.key}
@@ -146,6 +149,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 4,
+  },
+  headerRowColumn: {
+    flexDirection: "column",
+    gap: 8,
+  },
+  titleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    width: "100%",
   },
   headerTitle: {
     fontSize: 24,
