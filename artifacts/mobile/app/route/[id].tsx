@@ -307,7 +307,7 @@ function StopRow({
           <Feather
             name="info"
             size={20}
-            color={active ? colors.primary : colors.border}
+            color={active ? "#22c55e" : "#ef4444"}
           />
         </Pressable>
       </View>
