@@ -29,6 +29,37 @@ const DELIVERY_LABEL: Record<string, string> = {
   alt2: "Alt 2",
 };
 
+const DELIVERY_COLOR: Record<string, string> = {
+  daily:   "#10b981",
+  weekday: "#0ea5e9",
+  weekend: "#f97316",
+  wa:      "#6366f1",
+  alt1:    "#8b5cf6",
+  alt2:    "#d946ef",
+};
+
+/**
+ * Returns true if this delivery type is active on the given date.
+ * Logic ported from github.com/gatotkacabatu999-lab/ddatavm
+ */
+function isDeliveryActive(type: string, date: Date = new Date()): boolean {
+  const day = date.getDay(); // 0=Sun … 6=Sat
+  const localNoon = new Date(
+    date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0
+  );
+  const epochDay = Math.floor(localNoon.getTime() / 86_400_000);
+
+  switch (type) {
+    case "daily":   return true;
+    case "weekday": return day >= 1 && day <= 5;          // Mon–Fri
+    case "weekend": return day === 0 || day === 6;         // Sat–Sun
+    case "wa":      return [0, 2, 4].includes(day);        // Sun, Tue, Thu
+    case "alt1":    return epochDay % 2 !== 0;             // odd epoch day
+    case "alt2":    return epochDay % 2 === 0;             // even epoch day
+    default:        return true;
+  }
+}
+
 export default function RouteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
@@ -198,31 +229,78 @@ function StopRow({
   colors: ReturnType<typeof useColors>;
 }) {
   const deliveryLabel = DELIVERY_LABEL[stop.type] ?? stop.type;
+  const dotColor = DELIVERY_COLOR[stop.type] ?? colors.primary;
+  const active = isDeliveryActive(stop.type);
 
   return (
-    <View style={[styles.row, { backgroundColor: colors.card }]}>
-      <Text style={[styles.cellText, { color: colors.mutedForeground, flex: 0.45, textAlign: "center" }]}>
+    <View
+      style={[
+        styles.row,
+        { backgroundColor: colors.card },
+        !active && styles.rowInactive,
+      ]}
+    >
+      {/* Inactive left-edge indicator */}
+      {!active && (
+        <View style={[styles.inactiveBar, { backgroundColor: colors.border }]} />
+      )}
+
+      <Text
+        style={[
+          styles.cellText,
+          { color: active ? colors.mutedForeground : colors.border, flex: 0.45, textAlign: "center" },
+        ]}
+      >
         {stop.order}
       </Text>
 
-      <Text style={[styles.cellBold, { color: colors.foreground, flex: 0.65, textAlign: "center" }]}>
+      <Text
+        style={[
+          styles.cellBold,
+          { color: active ? colors.foreground : colors.mutedForeground, flex: 0.65, textAlign: "center" },
+          !active && styles.textInactive,
+        ]}
+      >
         {stop.code}
       </Text>
 
       <Text
-        style={[styles.cellText, { color: colors.foreground, flex: 2, textAlign: "center" }]}
+        style={[
+          styles.cellText,
+          { color: active ? colors.foreground : colors.mutedForeground, flex: 2, textAlign: "center" },
+          !active && styles.textInactive,
+        ]}
         numberOfLines={2}
       >
         {stop.locationName}
       </Text>
 
-      <Text style={[styles.cellText, { color: colors.foreground, flex: 1, textAlign: "center" }]}>
-        {deliveryLabel}
-      </Text>
+      {/* Delivery column: colored dot + label */}
+      <View style={{ flex: 1, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 4 }}>
+        <View
+          style={[
+            styles.deliveryDot,
+            { backgroundColor: active ? dotColor : colors.border },
+          ]}
+        />
+        <Text
+          style={[
+            styles.cellText,
+            { color: active ? dotColor : colors.border },
+            !active && styles.textInactive,
+          ]}
+        >
+          {deliveryLabel}
+        </Text>
+      </View>
 
       <View style={{ flex: 0.8, alignItems: "center" }}>
         <Pressable onPress={onInfo} style={styles.infoIconBtn}>
-          <Feather name="info" size={20} color={colors.primary} />
+          <Feather
+            name="info"
+            size={20}
+            color={active ? colors.primary : colors.border}
+          />
         </Pressable>
       </View>
     </View>
@@ -443,6 +521,25 @@ const styles = StyleSheet.create({
     padding: 6,
     alignItems: "center",
     justifyContent: "center",
+  },
+  rowInactive: {
+    opacity: 0.45,
+  },
+  inactiveBar: {
+    position: "absolute",
+    left: 0,
+    top: 6,
+    bottom: 6,
+    width: 3,
+    borderRadius: 2,
+  },
+  textInactive: {
+    textDecorationLine: "line-through",
+  },
+  deliveryDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
 
   /* FAB */
